@@ -1,0 +1,7 @@
+Images/
+Results/
+results_*/
+__pycache__/
+*.pyc
+*.wic.bz2
+*.wic.bmap

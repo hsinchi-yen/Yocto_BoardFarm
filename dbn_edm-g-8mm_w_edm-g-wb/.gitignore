@@ -1,0 +1,8 @@
+#folders
+/Images/
+/Result/
+
+# Robot Framework default output when run without -d (lands at repo root)
+/log.html
+/output.xml
+/report.html

@@ -1,0 +1,134 @@
+===== run =====
+image source view/ubuntu-debian/job/debian-12_v25.06_6.6.y/12/artifact/pico-imx8mm/
+
+===== identity =====
+Linux pico-imx8mm 6.6.52-rt43-geb052973a947 #1 SMP PREEMPT Mon Jul  6 20:17:04 CST 2026 aarch64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+VERSION_ID="12"
+VERSION="12 (bookworm)"
+console=ttymxc1,115200 root=PARTUUID=de88b9e8-03 rw rootwait
+
+===== device tree - pmic irq pad =====
+
+
+===== boot =====
+Startup finished in 4.017s (kernel) + 10.435s (userspace) = 14.453s 
+graphical.target reached after 10.291s in userspace.
+
+===== interrupts =====
+CPU0       CPU1       CPU2       CPU3       
+  9:          0          0          0          0     GICv3  25 Level     vgic
+ 11:     405969     492886     331721     324626     GICv3  30 Level     arch_timer
+ 12:          0          0          0          0     GICv3  27 Level     kvm guest vtimer
+ 14:        103        163        130        119     GICv3  79 Level     timer@306a0000
+ 15:          0          0          0          0     GICv3 135 Level     302c0000.dma-controller
+ 16:          0          0          0          0     GICv3  66 Level     302b0000.dma-controller
+ 17:        174          0          0          0     GICv3  34 Level     30bd0000.dma-controller
+ 18:          5          0          0          0     GICv3  58 Level     30860000.serial
+ 19:          0          0          0          0     GICv3  60 Level     30880000.serial
+ 20:      32242          0          0          0     GICv3  59 Level     30890000.serial
+ 21:        196          0          0          0     GICv3  50 Level     32e10000.mipi_dsi
+ 22:     153454          0          0          0     GICv3  37 Level     imx-lcdif-crtc.0
+ 23:          0          0          0          0     GICv3  48 Level     csi
+ 24:          0          0          0          0     GICv3  49 Level     32e30000.mipi_csi
+ 25:          0          0          0          0     GICv3 110 Level     30280000.watchdog
+ 26:     271041          0          0          0     GICv3  56 Level     mmc2
+ 27:          0          0          0          0     GICv3  23 Level     arm-pmu
+ 28:          0          0          0          0     GICv3 130 Level     imx8_ddr_perf_pmu
+ 29:      49459          0          0          0     GICv3  39 Level     hantrodec
+ 30:      42774          0          0          0     GICv3  40 Level     hantrodec
+ 31:          0          0          0          0     GICv3  62 Level     hx280enc
+ 38:          0          0          0          0  gpio-mxc   3 Edge      bd718xx-irq
+ 42:        677          0          0          0  gpio-mxc   7 Edge      edt-ft5x06
+ 81:          0          0          0          0  gpio-mxc  12 Edge      30b50000.mmc cd
+104:          0          0          0          0  gpio-mxc   1 Edge      hd3ss3220
+203:     123784          0          0          0     GICv3  67 Level     30a20000.i2c
+204:          0          0          0          0  bd718xx-irq   5 Edge      gpio_keys
+205:        608          0          0          0     GICv3  68 Level     30a30000.i2c
+206:      24422          0          0          0     GICv3  69 Level     30a40000.i2c
+207:          0          0          0          0     GICv3  64 Level     30830000.spi
+208:          0          0          0          0     GICv3 150 Level     30be0000.ethernet
+209:          0          0          0          0     GICv3 151 Level     30be0000.ethernet
+210:     171027          0          0          0     GICv3 152 Level     30be0000.ethernet
+211:          0          0          0          0     GICv3 153 Level     30be0000.ethernet
+212:          0          0          0          0     GICv3  72 Level     32e40000.usb
+213:      63588          0          0          0     GICv3  73 Level     32e50000.usb
+214:    1300631          0          0          0     GICv3  54 Level     mmc0
+215:        242          0          0          0     GICv3  55 Level     mmc1
+216:      62468          0          0          0     GICv3  35 Level     galcore:0
+217:       5783          0          0          0     GICv3  57 Level     galcore:2d
+218:          0          0          0          0     GICv3  52 Level     caam-snvs
+219:        352          0          0          0     GICv3 138 Level     30902000.jr
+220:          0          0          0          0     GICv3 146 Level     30903000.jr
+IPI0:     11571      29946      41796      22204       Rescheduling interrupts
+IPI1:    836515     727230    1389131     440321       Function call interrupts
+IPI2:         0          0          0          0       CPU stop interrupts
+IPI3:         0          0          0          0       CPU stop (for crash dump) interrupts
+IPI4:         3         21         30         28       Timer broadcast interrupts
+IPI5:    262943     217556     127693     125419       IRQ work interrupts
+IPI6:         0          0          0          0       CPU wake-up interrupts
+Err:          0
+
+===== cpu and thermal =====
+ondemand
+1200000
+/sys/class/thermal/thermal_zone0/temp 59000
+1.77 0.96 0.42 1/501 8388
+
+===== memory =====
+MemTotal:        1958036 kB
+MemFree:          172248 kB
+MemAvailable:     963028 kB
+Buffers:            9496 kB
+Cached:           811044 kB
+SwapCached:          452 kB
+Active:           389216 kB
+Inactive:         978588 kB
+Slab:             119856 kB
+SUnreclaim:        55480 kB
+KernelStack:        8080 kB
+PageTables:        19092 kB
+Committed_AS:    4380932 kB
+
+===== storage =====
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        14G   11G  2.0G  85% /
+0x01 0x01
+0x01
+
+===== network interfaces =====
+2: end0    inet 10.88.89.131/21 brd 10.88.95.255 scope global dynamic noprefixroute end0\       valid_lft 42952sec preferred_lft 42952sec
+3: wlan0    inet 10.88.92.38/21 brd 10.88.95.255 scope global dynamic noprefixroute wlan0\       valid_lft 22013sec preferred_lft 22013sec
+ lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\    link/loopback 00
+ end0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000\    link/ether 00
+ wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DORMANT group default qlen 3000\    link/ether 00
+
+===== kernel errors and warnings =====
+
+
+===== journal errors this boot =====
+Apr 27 19:48:56 pico-imx8mm kernel: [drm:drm_bridge_attach] *ERROR* failed to attach bridge /soc@0/bus@32c00000/mipi_dsi@32e10000 to encoder DSI-34: -19
+Apr 27 19:48:56 pico-imx8mm kernel: imx_sec_dsim_drv 32e10000.mipi_dsi: Failed to attach bridge: 32e10000.mipi_dsi
+Apr 27 19:48:56 pico-imx8mm kernel: imx_sec_dsim_drv 32e10000.mipi_dsi: failed to bind sec dsim bridge: -517
+Apr 27 19:48:56 pico-imx8mm kernel: pca953x 1-0024: failed writing register
+Sep 08 01:43:06 pico-imx8mm kernel: hifDeviceInserted: Dumping clocks (50000000,200000000)
+Sep 08 01:43:07 pico-imx8mm kernel: ol_download_firmware: chip_id:0x5020001 board_id:0x0
+Sep 08 01:43:08 pico-imx8mm kernel: sysctl table check failed: cld/ath_pktlog No proc_handler
+Sep 08 01:43:08 pico-imx8mm kernel: sysctl table check failed: cld/ath_pktlog bogus .mode 0555
+Sep 08 01:43:08 pico-imx8mm kernel: ol_pktlog_init: pktlogmod_init failed ret:-1
+Sep 08 01:43:08 pico-imx8mm kernel: ENTER sme_set_btc_coex_dutycycle = 30
+Sep 08 01:43:08 pico-imx8mm kernel: ENTER sme_set_btc_coex_dutycycle =30
+Sep 08 01:43:08 pico-imx8mm wpa_supplicant[351]: nl80211: kernel reports: Unsupported attribute
+Sep 08 01:43:08 pico-imx8mm wpa_supplicant[351]: nl80211: Set scan default IEs failed: ret=-22 (Invalid argument)
+Sep 08 01:43:09 pico-imx8mm gdm-autologin][439]: gkr-pam: couldn't unlock the login keyring.
+Sep 08 01:43:10 pico-imx8mm systemd[453]: Failed to start app-gnome-gnome\x2dkeyring\x2dpkcs11-540.scope - Application launched by gnome-session-binary.
+Sep 08 01:43:10 pico-imx8mm systemd[453]: Failed to start app-gnome-gnome\x2dkeyring\x2dsecrets-537.scope - Application launched by gnome-session-binary.
+Sep 08 01:43:10 pico-imx8mm systemd[453]: Failed to start app-gnome-gnome\x2dkeyring\x2dssh-538.scope - Application launched by gnome-session-binary.
+Sep 08 01:43:11 pico-imx8mm wpa_supplicant[351]: nl80211: kernel reports: Unsupported attribute
+Sep 08 01:43:11 pico-imx8mm wpa_supplicant[351]: nl80211: Set scan default IEs failed: ret=-22 (Invalid argument)
+Sep 08 01:43:15 pico-imx8mm bluetoothd[787]: src/plugin.c:plugin_init() Failed to init vcp plugin
+Sep 08 01:43:15 pico-imx8mm bluetoothd[787]: src/plugin.c:plugin_init() Failed to init mcp plugin
+Sep 08 01:43:15 pico-imx8mm bluetoothd[787]: src/plugin.c:plugin_init() Failed to init bap plugin
+Sep 08 01:43:15 pico-imx8mm bluetoothd[787]: profiles/sap/server.c:sap_server_register() Sap driver initialization failed.
+Sep 08 01:43:15 pico-imx8mm bluetoothd[787]: sap-server: Operation not permitted (1)

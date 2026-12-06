@@ -1,0 +1,18 @@
+# Images fetched by TS00 from the Jenkins host - ~750 MB per run, and
+# re-downloaded every time, so there is nothing to gain by tracking them.
+Images/
+
+# Robot Framework output: log.html, report.html, output.xml plus the serial
+# transcripts and fact dumps each run writes. Regenerated per run and large
+# (154 MB after one full 58-test pass).
+Results/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / OS noise
+*.swp
+*~
+.DS_Store

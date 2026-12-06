@@ -1,0 +1,144 @@
+=========================================================================
+ Copyright 2025 Technexion Ltd.
+ Test Case No      : TNPT-125 VPU Video Decode Test
+ Category          : Functional Test  
+ Script name       : Video_Decode_Test.robot
+ Author            : Raymond
+ Date created      : 20250217
+=========================================================================
+Revised: 20250325, Lance Yen
+For Better Readability and test flow handling.
+-------------------------------------------------------------------------
+
+*** Settings ***
+Library    String
+Resource          ../Resources/Common_Params.robot
+
+*** Variables ***
+#pico-imx6's CODA960 VPU decodes H.264 and VP8 only - it has no HEVC/H.265 or
+#VP9 decoder (those are i.MX8-series capabilities), so the H265 (x3) and VP9
+#(x1) clips are bypassed here. Restore them only on a platform whose VPU
+#actually supports HEVC/VP9 decode.
+&{VIDEO_FILE_MAPS}    H264_HD_24FPS=blackpink_720_H264_23_97fps.mp4
+...    H264_HD_25FPS=big_buck_bunny_720p_H264_AAC_25fps_3400K.mp4
+...    H264_FHD_30FPS=Peru_1080p_H264_30fps.mkv
+...    H264_FHD_25FPS=big_buck_bunny_1080p_H264_AAC_25fps_7200K.mp4
+...    VP8_HD_25FPS=big_buck_bunny_720p_VP8_VORBIS_25fps_3900K.webm
+...    VP8_FHD_25FPS=big_buck_bunny_1080p_VP8_VORBIS_25fps_7800K.webm
+
+#${DL_SERVER_IP} is defined centrally in Common_Params.robot.
+
+#Upper bound on how long each clip is decoded. Clips shorter than this play through
+#to EOS; longer ones are stopped here. Playing every clip to its end costs 30m10s of
+#pure playback for the ten clips - most of it re-proving what the first seconds
+#already showed - so the window is capped and the assertions below cover both
+#outcomes.
+#
+#Chosen by measurement on 2026-08-15, three runs of the whole test:
+#   30s -> 319.8s, worst ratio 0.900   (no margin left at all)
+#   20s -> 248.1s, worst ratio 0.950
+#   15s -> 207.8s, worst ratio 0.933
+#The shortfall between the window and the position reached is a flat ~1s - the last
+#position gst-play printed before timeout stopped it - and does not shrink with the
+#window. Since the check below is a ratio, a shorter window tolerates less of that
+#fixed second: 20s allows 2s of it, 15s only 1.5s. 20s is where the run is
+#meaningfully shorter and the margin is still twice what the overhead actually is.
+${PLAY_WINDOW}          20
+
+#Budget for reading back the playback result: the window plus pipeline teardown
+${PLAY_READ_TIMEOUT}    90
+
+#wget budget for the largest clip - Peru_1080p_VP9_59_94fps.webm is ~290 MB. Measured
+#throughput from the test server is ~1 MB/s, so 180 s was too short: the download hit
+#96-97% and then timed out, failing the test before the VPU even decoded anything.
+#420 s covers the ~290 MB clip (~290 s at 1 MB/s) with margin; it is a ceiling, not a
+#wait - the read returns as soon as the download completes.
+${DOWNLOAD_TIMEOUT}     420
+
+@{PLAY_ERRORS}          ERROR    error    Error
+
+
+*** Keywords *** 
+Test Video Downloader
+    [Documentation]    Fetch one clip onto the DUT and prove it landed.
+    ...                wget's own exit status is echoed back inside a marker so the
+    ...                result is read from the shell rather than inferred from the
+    ...                progress bar, and so a slow download cannot leave the buffer
+    ...                desynchronised for the playback that follows.
+    [Arguments]    ${video_file}
+    ${vid_dl_log}    ${rc}=    Run Serial Command And Wait
+    ...    wget -O ${video_file} http://${DL_SERVER_IP}/Videos/${video_file}
+    ...    DL_PROBE    ${DOWNLOAD_TIMEOUT}
+    Log    ${vid_dl_log}    console=${DEBUG_LOG}
+    Should Be Equal    ${rc}    0    wget failed for ${video_file}
+    Should Contain    ${vid_dl_log}    '${video_file}' saved
+    SerialLibrary.Write Data    sync${\n}
+    Sleep    2
+
+Test Video Playback
+    [Documentation]    Decode ${video_file} until it ends or ${PLAY_WINDOW}s elapse,
+    ...                then judge the run by what the decoder actually reported.
+    ...                Running it under `timeout` in the foreground replaces the previous
+    ...                background-launch-then-kill dance, which had to scrape a PID out of
+    ...                the shell's "[n] pid" job notification - a notification the shell
+    ...                defers until its next prompt, so it arrived a whole iteration late
+    ...                and the read could return a stale PID or nothing at all.
+    [Arguments]    ${video_file}
+    ${play_log}    ${rc}=    Run Serial Command And Wait
+    ...    timeout ${PLAY_WINDOW} gst-play-1.0 ${video_file}
+    ...    PLAY_PROBE    ${PLAY_READ_TIMEOUT}
+    Log    ${play_log}    console=${DEBUG_LOG}
+    ${decoder_output}=    Strip Kernel Messages    ${play_log}
+    Should Not Contain Any    ${decoder_output}    @{PLAY_ERRORS}
+    ...    msg=gst-play reported an error while decoding ${video_file}
+    #Not ${rc}[-1]: Run Serial Command And Wait returns the exit status already
+    #reduced to a single value, so indexing it takes the last *character* of the
+    #number - which silently turned a healthy 124 into 4 and failed the test.
+    Verify Decode Progress    ${play_log}    ${rc}    ${video_file}
+    #The clip is deliberately left on the DUT. `wget -O` overwrites the same ten names
+    #every pass, so they sit at a steady ~944 MB rather than accumulating, and
+    #overwriting in place spares the eMMC the erase churn of delete-then-reallocate.
+
+Verify Decode Progress
+    [Documentation]    gst-play prints "<position> / <duration>" as it plays. There are
+    ...                two healthy outcomes and this keyword pins down both:
+    ...                rc 0 - the clip reached EOS inside the window, so the position must
+    ...                have arrived at the clip's duration; rc 124 - `timeout` stopped a
+    ...                still-running decode, so the position must have advanced to roughly
+    ...                the window length. Anything else is a decoder that gave up early,
+    ...                which the previous fixed-sleep-then-kill version could not detect:
+    ...                it killed whatever PID it had and passed regardless.
+    ...                Note this catches stalls, not dropped frames - gst-play slaves the
+    ...                position to the pipeline clock, so it keeps advancing even when the
+    ...                decoder drops frames to keep up.
+    [Arguments]    ${play_log}    ${rc}    ${video_file}
+    ${pairs}=    Get Regexp Matches    ${play_log}
+    ...    (\\d+):(\\d\\d):(\\d\\d)\\.\\d+ / (\\d+):(\\d\\d):(\\d\\d)\\.\\d+    1    2    3    4    5    6
+    Should Not Be Empty    ${pairs}
+    ...    No playback progress from ${video_file} - decoder never started
+    ${last}=    Get From List    ${pairs}    -1
+    ${pos}=    Evaluate    int("${last}[0]")*3600 + int("${last}[1]")*60 + int("${last}[2]")
+    ${dur}=    Evaluate    int("${last}[3]")*3600 + int("${last}[4]")*60 + int("${last}[5]")
+    Log    ${video_file}: reached ${pos}s of ${dur}s, exit ${rc}    console=${DEBUG_LOG}
+
+    IF    "${rc}" == "0"
+        ${target}=    Set Variable    ${dur}
+    ELSE IF    "${rc}" == "124"
+        ${target}=    Set Variable    ${PLAY_WINDOW}
+    ELSE
+        Fail    gst-play exited with status ${rc} for ${video_file}
+    END
+    Should Be True    ${target} > 0
+    ...    Could not determine expected playback progress for ${video_file}
+    ${ratio}=    Evaluate    ${pos} / ${target}
+    Should Be True    ${ratio} >= 0.9
+    ...    ${video_file} stalled: reached ${pos}s but expected about ${target}s
+
+Video Decode Test
+    FOR    ${vid_file}    IN    @{VIDEO_FILE_MAPS}
+        Log    VPU TEST : ${vid_file}    console=${DEBUG_LOG}
+        Log    Video File Download : ${VIDEO_FILE_MAPS}[${vid_file}]    console=${DEBUG_LOG}
+        Test Video Downloader    ${VIDEO_FILE_MAPS}[${vid_file}]
+        Log    Play file : ${VIDEO_FILE_MAPS}[${vid_file}]    console=${DEBUG_LOG}
+        Test Video Playback      ${VIDEO_FILE_MAPS}[${vid_file}]
+    END

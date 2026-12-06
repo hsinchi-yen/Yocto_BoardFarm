@@ -1,0 +1,235 @@
+*** Settings ***
+Resource          ../Resources/Common_Params.robot
+Library         Collections
+
+*** Variables ***
+${TEST_SIZE}=        200m
+#fio on this board (3.36) completes the run cleanly but does not emit the
+#"Disk stats (read/write):" line for these raw mmc block devices, so keying on
+#it gave a false failure. "Run status group 0 (all jobs):" is fio's end-of-run
+#summary header, printed for both read and write passes, so it's the reliable
+#completion marker here.
+${CHK_WORD}=         Run status group 0 (all jobs):
+#SATA read/write speed floor (MB/s). Measured ~113 MB/s read on this i.MX6 board
+#with an ADATA SU800 - the i.MX6 SATA controller is the bottleneck, not the SSD.
+#The floor is ~90% of that demonstrated speed; a drive below it is flagged as
+#defective. Set per-board.
+${SATA_READ_MIN_MBPS}     100
+${SATA_WRITE_MIN_MBPS}    90
+#sd mmc in imx8mp mmc1
+${SDCARD_LOC}=       /dev/mmcblk1
+${SDCARD_BUSINFO}=   /sys/kernel/debug/mmc1/ios 
+
+#emmc in imx8mp mmc2
+${EMMC_FILE_LOC}=    /home/root/testfile.tmp
+${EMMC_BUSINFO}=     /sys/kernel/debug/mmc2/ios 
+
+#Nvme storage in imx8mp
+${NVME_LOC}=         /dev/nvme0n1
+#lspci in yocto 4.0 
+#${LSPCI_CMD}=        /usr/sbin/lspci
+#lspci in yocto 5.0
+${LSPCI_CMD}=        lspci
+
+*** Keywords ***
+USB Devices Read And Write Test 
+    @{test_blks}=    Get Mounted USB Devices
+    
+    FOR    ${test_blk}    IN    @{test_blks}
+        Execute Fio Read Test    ${test_blk}
+        Sleep    1
+        Execute Fio Write Test   ${test_blk}
+        Sleep    1
+        Get USB Device Info    ${test_blk}
+    END
+
+SATA Devices Read And Write Test
+    [Documentation]    Same raw-device fio read/write method as the USB storage
+    ...                test, targeted at the connected SATA SSD/HDD. A SATA drive
+    ...                enumerates as /dev/sdX just like USB, so it is selected by
+    ...                transport (lsblk TRAN column = sata) to avoid also hitting
+    ...                the USB sticks.
+    @{test_blks}=    Get Mounted SATA Devices
+    Should Not Be Empty    ${test_blks}
+    ...    No SATA (transport=sata) block device found - is the SSD/HDD connected?
+    FOR    ${test_blk}    IN    @{test_blks}
+        Get SATA Device Info    ${test_blk}
+        Execute SATA Fio Read Test     ${test_blk}
+        Sleep    1
+        Execute SATA Fio Write Test    ${test_blk}
+        Sleep    1
+    END
+
+Execute SATA Fio Read Test
+    [Documentation]    Same raw fio read as the USB test, plus a speed floor:
+    ...                a read below ${SATA_READ_MIN_MBPS} MB/s is flagged defective.
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    fio --loops=1 --size=${TEST_SIZE} --filename=${location} --stonewall --ioengine=libaio --direct=1 --name=Seqread --bs=1m --rw=read${\n}
+    ${Seq_read_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${Seq_read_log}    console=${DEBUG_LOG}
+    Should Contain    ${Seq_read_log}    ${CHK_WORD}
+    ${mbps}=    Parse Fio MBps    ${Seq_read_log}    READ
+    Log    SATA read speed: ${mbps} MB/s (floor ${SATA_READ_MIN_MBPS} MB/s)    console=${DEBUG_LOG}
+    Should Be True    ${mbps} >= ${SATA_READ_MIN_MBPS}
+    ...    SATA read ${mbps} MB/s is below the ${SATA_READ_MIN_MBPS} MB/s floor - drive/interface may be defective
+
+Execute SATA Fio Write Test
+    [Documentation]    Same raw fio write as the USB test, plus a speed floor:
+    ...                a write below ${SATA_WRITE_MIN_MBPS} MB/s is flagged defective.
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    fio --loops=1 --size=${TEST_SIZE} --filename=${location} --stonewall --ioengine=libaio --direct=1 --name=Seqwrite --bs=1m --rw=write --allow_mounted_write=1${\n}
+    ${Seq_write_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${Seq_write_log}    console=${DEBUG_LOG}
+    Should Contain    ${Seq_write_log}    ${CHK_WORD}
+    ${mbps}=    Parse Fio MBps    ${Seq_write_log}    WRITE
+    Log    SATA write speed: ${mbps} MB/s (floor ${SATA_WRITE_MIN_MBPS} MB/s)    console=${DEBUG_LOG}
+    Should Be True    ${mbps} >= ${SATA_WRITE_MIN_MBPS}
+    ...    SATA write ${mbps} MB/s is below the ${SATA_WRITE_MIN_MBPS} MB/s floor - drive/interface may be defective
+
+Parse Fio MBps
+    [Documentation]    Extract the MB/s value from fio's end-of-run summary line,
+    ...                e.g. "READ: bw=108MiB/s (113MB/s), ..." -> 113.
+    [Arguments]    ${fio_log}    ${direction}
+    ${m}=    Get Regexp Matches    ${fio_log}    ${direction}: bw=[\\d.]+\\w+/s \\((\\d+)MB/s\\)    1
+    Should Not Be Empty    ${m}    Could not parse ${direction} MB/s from fio output
+    ${val}=    Convert To Number    ${m}[0]
+    RETURN    ${val}
+
+Get SATA Device Info
+    [Documentation]    Read the drive identity and the SATA interface link speed
+    ...                (SATA 2.0 negotiates ~3.0 Gbps, SATA 3.0 ~6.0 Gbps) for the
+    ...                connected SSD/HDD. Informational, logged to the report.
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    udevadm info --query=property --name=${location} | grep -iE "ID_MODEL|ID_SERIAL_SHORT|ID_REVISION|ID_BUS|ID_ATA"${\n}
+    Sleep    2
+    ${sata_info}=    SerialLibrary.Read All Data    UTF-8
+    Log    SATA drive ${location} info:\n${sata_info}    console=${DEBUG_LOG}
+    #SATA interface negotiated link speed, read straight from the ATA link sysfs.
+    SerialLibrary.Write Data    for l in /sys/class/ata_link/link*/sata_spd; do echo "$l = $(cat $l 2>/dev/null)"; done${\n}
+    Sleep    2
+    ${sata_spd}=    SerialLibrary.Read All Data    UTF-8
+    Log    SATA link speed:\n${sata_spd}    console=${DEBUG_LOG}
+
+Get Mounted SATA Devices
+    [Documentation]    Return the SATA-transport block disks (e.g. /dev/sda).
+    ...                lsblk -S lists SCSI disks; its TRAN column separates sata
+    ...                from usb/mmc/nvme, so only the SATA drive is returned.
+    @{blks}=    Create List
+    SerialLibrary.Write Data   lsblk -S -o NAME,TRAN | grep sata${\n}
+    Sleep    1
+    ${lsblk_log}=    SerialLibrary.Read All Data    UTF-8
+    ${blk_que}=      Get Regexp Matches     ${lsblk_log}    (?m)^sd\\w+
+    FOR    ${element}    IN    @{blk_que}
+        Log    SATA device: /dev/${element}    console=${DEBUG_LOG}
+        Append To List    ${blks}    /dev/${element}
+    END
+    RETURN    ${blks}
+
+SDCARD Read And Write Test
+    SDCARD Sdio Bus Info Check
+    Execute Fio Read Test    ${SDCARD_LOC}
+    Execute Fio Write Test   ${SDCARD_LOC}
+
+Emmc Read And Write Test
+    Emmc Sdio Bus Info Check
+    Execute Fio File Read Test     ${EMMC_FILE_LOC}
+    Execute Fio File Write Test    ${EMMC_FILE_LOC}
+
+Nvme Read and Write Test
+    Execute Fio Read Test    ${NVME_LOC}
+    Execute Fio Write Test   ${NVME_LOC}
+    
+Get Mounted USB Devices
+    [Documentation]    Get a list of mounted USB storage devices.
+    @{blks}=    Create List
+    SerialLibrary.Write Data   lsblk | grep -E 'sd'${\n}
+    Sleep    1
+    ${lsblk_log}=    SerialLibrary.Read All Data    UTF-8
+    ${blk_que}=      Get Regexp Matches     ${lsblk_log}    [^\/]sd\\w
+    
+    FOR    ${element}    IN    @{blk_que}
+        ${new_element}=    Replace String    ${element}    \n    /dev/
+        Log    ${new_element}    console=${DEBUG_LOG}
+        Append To List    ${blks}    ${new_element}   
+    END
+
+    RETURN    ${blks}
+
+Execute Fio Read Test
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    fio --loops=1 --size=${TEST_SIZE} --filename=${location} --stonewall --ioengine=libaio --direct=1 --name=Seqread --bs=1m --rw=read${\n}
+    ${Seq_read_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${Seq_read_log}    console=${DEBUG_LOG}
+    Should Contain    ${Seq_read_log}    ${CHK_WORD}
+    Sleep    1
+
+Execute Fio Write Test
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    fio --loops=1 --size=${TEST_SIZE} --filename=${location} --stonewall --ioengine=libaio --direct=1 --name=Seqwrite --bs=1m --rw=write --allow_mounted_write=1${\n}
+    ${Seq_write_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${Seq_write_log}    console=${DEBUG_LOG}
+    Should Contain    ${Seq_write_log}    ${CHK_WORD}
+    Sleep    1
+
+Get USB Device Info
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    udevadm info --query=all --name=${location} | grep -iE "E:"${\n}
+    Sleep    2
+    ${usb_info}=    Seriallibrary.Read All Data    UTF-8
+    Log    ${usb_info}    console=${DEBUG_LOG}
+
+Execute Fio File Read Test
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    fio --loops=1 --size=${TEST_SIZE} --filename=${location} --stonewall --ioengine=libaio --direct=1 --name=Seqread --bs=1m --rw=read${\n}
+    ${Seq_read_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${Seq_read_log}    console=${DEBUG_LOG}
+    Should Contain    ${Seq_read_log}    ${CHK_WORD}
+    Sleep    1
+
+Execute Fio File Write Test
+    [Arguments]    ${location}
+    SerialLibrary.Write Data    fio --loops=1 --size=${TEST_SIZE} --filename=${location} --stonewall --ioengine=libaio --direct=1 --name=Seqwrite --bs=1m --rw=write --allow_mounted_write=1${\n}
+    ${Seq_write_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${Seq_write_log}    console=${DEBUG_LOG}
+    Should Contain    ${Seq_write_log}    ${CHK_WORD}
+
+SDCARD Sdio Bus Info Check
+    SerialLibrary.Write Data    cat ${SDCARD_BUSINFO}${\n}
+    Sleep    2
+    ${sd_businfo_log}=    SerialLibrary.Read All Data    UTF-8
+    #edm-imx6's uSDHC does not support UHS speed modes - it tops out at SD
+    #high-speed (50 MHz, 3.3V), unlike the 8M-series boards' SDR104/1.8V.
+    #check bus clock
+    Run Keyword And Continue On Failure    Should Contain    ${sd_businfo_log}    50000000 Hz
+    #check spec. comply with SD high-speed
+    Run Keyword And Continue On Failure    Should Contain    ${sd_businfo_log}    2 (sd high-speed)
+    #check singnal voltage 3.3
+    Run Keyword And Continue On Failure    Should Contain    ${sd_businfo_log}    0 (3.30 V)
+
+Emmc Sdio Bus Info Check
+    SerialLibrary.Write Data    cat ${EMMC_BUSINFO}${\n}
+    Sleep    2
+    ${sd_businfo_log}=    SerialLibrary.Read All Data    UTF-8
+    #edm-imx6's uSDHC does not support HS400 - it tops out at eMMC DDR52
+    #(52 MHz, 3.3V), unlike the 8M-series boards' HS400/1.8V.
+    #check bus clock
+    Run Keyword And Continue On Failure    Should Contain    ${sd_businfo_log}    52000000 Hz
+    #check spec. comply with DDR52
+    Run Keyword And Continue On Failure    Should Contain    ${sd_businfo_log}    8 (mmc DDR52)
+    #check singnal voltage 3.3
+    Run Keyword And Continue On Failure    Should Contain    ${sd_businfo_log}    0 (3.30 V)
+
+Nvme Info checker And Dumper
+    SerialLibrary.Write Data    ${LSPCI_CMD}${\n}
+    Sleep    1
+    ${nvme_chk_log}=    SerialLibrary.Read All Data    UTF-8
+    Should Contain    ${nvme_chk_log}    Non-Volatile memory
+
+    ${fetch_id}=    Get Regexp Matches    ${nvme_chk_log}g    ..+\\sNon-Volatile memory
+    ${pcie_id}=    Strip String   @{fetch_id}    characters=Non-Volatile memory
+    SerialLibrary.Write Data    ${LSPCI_CMD} -s ${pcie_id} -vvv${\n}
+    #Sleep    5     
+    ${pcie_chk_log}=    SerialLibrary.Read Until    ${TERMINATOR}
+    Log    ${pcie_chk_log}    console=${DEBUG_LOG}
+    Should Contain   ${pcie_chk_log}    LnkSta:	Speed 8GT/s (ok), Width x1
+    Sleep    1

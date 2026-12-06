@@ -1,0 +1,6 @@
+node_modules/
+Results_local/
+.claude/
+.codex_tmp/
+*.pyc
+__pycache__/

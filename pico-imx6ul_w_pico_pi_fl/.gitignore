@@ -1,0 +1,11 @@
+Images/
+Results/
+#Robot's --outputdir on this rig is "Result" (singular), which the inherited
+#"Results/" rule does not match - a single run leaves ~130 MB here (output.xml
+#alone is ~60 MB). Added 2026-09-18 after it showed up as untracked.
+Result/
+results_*/
+__pycache__/
+*.pyc
+*.wic.bz2
+*.wic.bmap
