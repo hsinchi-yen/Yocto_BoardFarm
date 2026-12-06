@@ -168,7 +168,7 @@ ${CRITERION_UNIT}    Mbits/sec
 #hunt for which of the two a given test meant. Lived in CSI_Camera_Test.robot
 #until 2026-08-17, where it had gone stale at 10.88.89.66 and sent every camera
 #capture to an address nothing was listening on.
-#This rig's host PC is sitrobot-PRO-ADL-N-Cubi-N-MS-B0A9-5 at 10.88.94.136 on
+#This rig's host PC is <rig-user>-PRO-ADL-N-Cubi-N-MS-B0A9-5 at 10.88.94.136 on
 #enp3s0 (its other NIC, enp2s0 10.20.31.36, is the lab/Jenkins side and is NOT
 #reachable from the DUT network). Was 10.88.91.78, the edm-imx6 bench's host.
 ${CON_HOSTPC_IP}    10.88.94.136

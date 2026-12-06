@@ -117,7 +117,7 @@ ${DUT_FLASHED}    ${False}
 ${DUT_OFFLINE}    ${False}
 
 # 新 Test Host：enp3s0=10.88.91.210/21；Wi-Fi=wlp4s0。
-#Test Host box MSB0A9-7 (OS hostname sitrobot-PRO-ADL-N-Cubi-N-MS-B0A9-7).
+#Test Host box MSB0A9-7 (OS hostname <rig-user>-PRO-ADL-N-Cubi-N-MS-B0A9-7).
 #Its IP comes from DHCP and can move; enp3s0 MAC fc:9d:05:6d:3c:a5 does not.
 ${CONSOLE_ETH_INF}    enp3s0
 ${HOST_WIFI_INTERFACE}    wlp4s0

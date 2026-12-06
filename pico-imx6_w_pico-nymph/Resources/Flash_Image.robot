@@ -451,7 +451,7 @@ Unmount UMS Partitions
     ...                later test then runs against an unflashed board.
     ...
     ...                Seen 2026-09-23: /dev/sdb1 and /dev/sdb2 were mounted at
-    ...                /media/sitrobot/boot and /media/sitrobot/root while TS01 tried
+    ...                /media/<rig-user>/boot and /media/<rig-user>/root while TS01 tried
     ...                to flash /dev/sdb. Earlier runs escaped it only because no
     ...                desktop session was around to auto-mount. Note the device
     ...                letter is not fixed either: a USB card reader on the bench had
