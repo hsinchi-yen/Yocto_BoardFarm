@@ -30,4 +30,7 @@ Secrets were replaced with placeholders. Set the real values before running:
 | `CHANGE_ME_WIFI_PASSPHRASE` | `*/Resources/Wifi_Connection_test.robot` `${WIFI_PASSPHRASE}` | Test AP passphrase |
 | `CHANGE_ME_TETHER_PASSWORD` | `*/Resources/Wifi_Connection_test.robot` `${WIFI_TETHER_PWD}` | DUT hotspot passphrase (8+ chars) |
 | `CHANGE_ME_DEBIAN_PASSWORD` | `dbn_*/Resources/Common_Params.robot` `${Debian_PW}` | Debian image user password |
-| empty `password` | `TestFarmDashBoard/data/config.json` | Jenkins API token (or set it in the dashboard config page) |
+| `CHANGE_ME_RIG_USER` | `TestFarmDashBoard/one-click-agent.sh` `AGENT_USER` | Linux account the Jenkins agent runs as on the rig PC |
+
+`TestFarmDashBoard/data/config.json` (Jenkins URL, user, API token) is git-ignored; create it from the dashboard's config page.
+`<rig-user>` in comments stands for the rig PC's login account.

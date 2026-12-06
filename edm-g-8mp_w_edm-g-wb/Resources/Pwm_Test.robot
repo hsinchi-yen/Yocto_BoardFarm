@@ -3,7 +3,7 @@
  Test Case         : TS06 PWM
  Category          : Function
  Script name       : Pwm_Test.robot
- Author            : sitrobot
+ Author            : lance.yen
  Date created      : 20261029
 =========================================================================
 

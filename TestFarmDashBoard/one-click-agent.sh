@@ -6,7 +6,7 @@ umask 077
 # Jenkins agent settings. Edit these values when installing another agent.
 JENKINS_URL="http://10.88.95.1:8080/"
 AGENT_NAME="edm-g-8mp_w_edm-g-wb"
-AGENT_USER="sitrobot"
+AGENT_USER="CHANGE_ME_RIG_USER"
 SERVICE_NAME="jenkins-agent.service"
 JAVA_PACKAGE="openjdk-17-jre-headless"
 

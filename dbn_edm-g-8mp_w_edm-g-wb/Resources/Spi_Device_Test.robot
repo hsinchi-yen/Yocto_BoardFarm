@@ -54,7 +54,7 @@ Ensure Spidev_test Installed
     ...                Debian image (and a re-flash wipes anything built), and this
     ...                rig's DUT has no general internet to reach github, so the
     ...                rm-hull/spidev-test spidev_test.c is staged on the test host
-    ...                (${CON_HOSTPC_IP}:8099, /home/sitrobot/dut_sources) and fetched
+    ...                (${CON_HOSTPC_IP}:8099, /home/<rig-user>/dut_sources) and fetched
     ...                from there, then gcc'd and installed onto PATH (/usr/local/bin)
     ...                so the bare `spidev_test` calls resolve. Build output goes to a
     ...                mktemp log so only the completion marker crosses serial.

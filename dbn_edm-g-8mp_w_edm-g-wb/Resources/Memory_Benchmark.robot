@@ -43,7 +43,7 @@ Ensure Ramsmp Installed
     ...                rig's DUT has no general internet, so the canonical
     ...                ramsmp-3.5.0.tar.gz (the exact same tarball the NXP Yocto BSP
     ...                built, staged on the test host at ${CON_HOSTPC_IP}:8099 under
-    ...                /home/sitrobot/dut_sources) is fetched from there and we compile the
+    ...                /home/<rig-user>/dut_sources) is fetched from there and we compile the
     ...                portable C path (build.sh's GENERIC target) for aarch64: the
     ...                arch dirs only ship x86/alpha assembly, but the .c cores build
     ...                cleanly with gcc. Idempotent + re-flash-safe; build output
